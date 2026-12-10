@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
 import CollectionCard from "./CollectionCard";
@@ -12,14 +13,28 @@ function ProductsArea({ maxPrice }) {
   const [visibleCount, setVisibleCount] = useState(6);
 
   const visible = products
-    .filter((p) => activeTab === "All Collections" || p.category === activeTab)
-    .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
+    .filter(
+      (p) =>
+        activeTab === "All Collections" || p.category === activeTab
+    )
+    .filter((p) =>
+      p.name.toLowerCase().includes(search.toLowerCase())
+    )
     .filter((p) => p.price <= maxPrice);
 
   const sorted = [...visible];
-  if (sort === "low") sorted.sort((a, b) => a.price - b.price);
-  if (sort === "high") sorted.sort((a, b) => b.price - a.price);
-  if (sort === "name") sorted.sort((a, b) => a.name.localeCompare(b.name));
+
+  if (sort === "low") {
+    sorted.sort((a, b) => a.price - b.price);
+  }
+
+  if (sort === "high") {
+    sorted.sort((a, b) => b.price - a.price);
+  }
+
+  if (sort === "name") {
+    sorted.sort((a, b) => a.name.localeCompare(b.name));
+  }
 
   const shown = sorted.slice(0, visibleCount);
   const hasMore = visibleCount < sorted.length;
@@ -79,9 +94,9 @@ function ProductsArea({ maxPrice }) {
         <SlidersHorizontal size={14} className="text-neutral-500" />
       </div>
 
-      {/* Grid */}
+      {/* Product Grid */}
       <div className="px-6 py-8 md:px-8">
-        {sorted.length === 0 ? (
+        {shown.length === 0 ? (
           <p className="py-16 text-center text-[13px] text-neutral-500">
             No pieces match your filters.
           </p>
@@ -94,16 +109,17 @@ function ProductsArea({ maxPrice }) {
                 product={product}
                 image={product.image}
                 name={product.name}
-                price={`$${product.price.toLocaleString()}`}
+                price={`$${product.price.toLocaleString("en-US")}`}
               />
             ))}
           </div>
         )}
 
+        {/* Load More */}
         {hasMore && (
           <div className="mt-12 flex justify-center">
             <button
-              onClick={() => setVisibleCount(visibleCount + 6)}
+              onClick={() => setVisibleCount((prev) => prev + 6)}
               className="cursor-pointer bg-gold px-6 py-2.5 text-[11px] font-medium uppercase tracking-wide transition-opacity hover:opacity-90"
             >
               Load More

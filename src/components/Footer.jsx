@@ -23,7 +23,7 @@ const columns = [
 
 function Footer() {
     return (
-        <footer className="relative overflow-hidden rounded-t-[32px] bg-maroon px-6 pt-12 text-cream md:px-[60px]">
+        <footer id="contact" className="relative overflow-hidden rounded-t-[32px] bg-maroon px-6 pt-12 text-cream md:px-[60px]">
             <div className="rounded-[32px] border border-white/10 px-6 py-10 md:px-[68px]">
                 {/* Top row */}
                 <div className="flex flex-col gap-10 md:flex-row md:justify-between">

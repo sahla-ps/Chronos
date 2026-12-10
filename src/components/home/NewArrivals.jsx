@@ -1,14 +1,15 @@
 import { ArrowRight } from "lucide-react";
 import ProductCard from "./ProductCard";
+import { Link } from "react-router-dom";
 
 import new1 from "../../assets/new-1.png";
 import new2 from "../../assets/new-2.png";
 import new3 from "../../assets/new-3.png";
 
 const products = [
-  { id: 1, image: new1, name: "Royal Chronograph Elite", price: "$12,500" },
-  { id: 2, image: new2, name: "Women modern bijouterie", price: "$12,500" },
-  { id: 3, image: new3, name: "Royal Chronograph Elite", price: "$12,500" },
+  { id: 12, image: new1, name: "Royal Chronograph Elite", price: "$12,500" },
+  { id: 13, image: new2, name: "Women modern bijouterie", price: "$12,500" },
+  { id: 14, image: new3, name: "Royal Chronograph Elite", price: "$12,500" },
 ];
 
 function NewArrivals() {
@@ -27,15 +28,16 @@ function NewArrivals() {
             </p>
           </div>
 
-          <a href="#all" className="flex items-center gap-2 text-[14px]">
+          <Link to="/collections">
             View All <ArrowRight size={14} />
-          </a>
+          </Link>
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
           {products.map((product) => (
             <ProductCard
               key={product.id}
+              id={product.id}
               image={product.image}
               name={product.name}
               price={product.price}

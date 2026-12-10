@@ -29,3 +29,6 @@ body {
   background-color: #fff;
   font-family: "Inter", sans-serif;
 }
+html {
+  scroll-behavior: auto;
+}

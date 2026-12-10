@@ -1,10 +1,6 @@
 
 import { useState } from "react";
-import {
-  LockKeyhole,
-  Eye,
-  EyeOff,
-} from "lucide-react";
+import { LockKeyhole, Eye, EyeOff } from "lucide-react";
 
 const emptyForm = {
   currentPassword: "",
@@ -18,11 +14,15 @@ const inputClass =
 const labelClass = "mb-2 block text-[10px]";
 const errorClass = "mt-1 text-[10px] text-red-500";
 
+const API_URL = "http://localhost:5000/user/change-password";
+
 function ChangePassword() {
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [visible, setVisible] = useState({});
   const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -38,6 +38,7 @@ function ChangePassword() {
     }));
 
     setMessage("");
+    setMessageType("");
   };
 
   const toggleVisibility = (name) => {
@@ -71,22 +72,70 @@ function ChangePassword() {
     }
 
     setErrors(newErrors);
-
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validateForm()) return;
 
-    // Connect your backend password-change API here.
-    // Do not log or store passwords in frontend storage.
+    try {
+      setLoading(true);
+      setMessage("");
+      setMessageType("");
 
-    setMessage("Your password has been changed successfully.");
+      const token = localStorage.getItem("token");
 
-    setForm(emptyForm);
-    setVisible({});
+      if (!token) {
+        setMessage("Please login again.");
+        setMessageType("error");
+        return;
+      }
+
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          currentPassword: form.currentPassword,
+          newPassword: form.newPassword,
+          confirmPassword: form.confirmPassword,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Show incorrect current password below its field
+        if (data.message === "Current password is incorrect.") {
+          setErrors((prev) => ({
+            ...prev,
+            currentPassword: data.message,
+          }));
+        } else {
+          setMessage(data.message || "Unable to change password.");
+          setMessageType("error");
+        }
+
+        return;
+      }
+
+      setMessage(data.message || "Password changed successfully.");
+      setMessageType("success");
+      setForm(emptyForm);
+      setVisible({});
+      setErrors({});
+    } catch (error) {
+      console.error("Change password error:", error);
+      setMessage("Something went wrong. Please try again.");
+      setMessageType("error");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const renderPasswordField = (name, label, placeholder) => (
@@ -108,9 +157,11 @@ function ChangePassword() {
           value={form[name]}
           onChange={handleChange}
           placeholder={placeholder}
-          className={`${inputClass} ${errors[name] ? "border-red-500" : ""
-            }`}
+          className={`${inputClass} ${
+            errors[name] ? "border-red-500" : ""
+          }`}
           aria-invalid={Boolean(errors[name])}
+          aria-describedby={errors[name] ? `${name}-error` : undefined}
         />
 
         <button
@@ -119,16 +170,16 @@ function ChangePassword() {
           aria-label={visible[name] ? "Hide password" : "Show password"}
           className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer text-neutral-400"
         >
-          {visible[name] ? (
-            <Eye size={14} />
-          ) : (
-            <EyeOff size={14} />
-          )}
+          {visible[name] ? <Eye size={14} /> : <EyeOff size={14} />}
         </button>
       </div>
 
       {errors[name] && (
-        <p role="alert" className={errorClass}>
+        <p
+          id={`${name}-error`}
+          role="alert"
+          className={errorClass}
+        >
           {errors[name]}
         </p>
       )}
@@ -163,17 +214,22 @@ function ChangePassword() {
         <div className="mt-8 flex flex-wrap items-center gap-4">
           <button
             type="submit"
-            className="h-[40px] min-w-[118px] cursor-pointer bg-maroon px-5 text-[12px] text-white transition-opacity hover:opacity-90"
+            disabled={loading}
+            className="h-[40px] min-w-[118px] cursor-pointer bg-maroon px-5 text-[12px] text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Change Password
+            {loading ? "Updating..." : "Change Password"}
           </button>
 
           {message && (
             <p
               role="status"
-              className="text-[11px] font-medium text-green-700"
+              className={`text-[11px] font-medium ${
+                messageType === "success"
+                  ? "text-green-700"
+                  : "text-red-500"
+              }`}
             >
-              ✓ {message}
+              {message}
             </p>
           )}
         </div>

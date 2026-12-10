@@ -1,11 +1,13 @@
 
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
 function Login() {
+  const navigate = useNavigate();
+
   const [form, setForm] = useState({
     email: "",
     password: "",
@@ -14,6 +16,8 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -31,8 +35,11 @@ function Login() {
     setMessage("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    setMessage("");
+    setIsSuccess(false);
 
     const newErrors = {};
 
@@ -46,9 +53,65 @@ function Login() {
 
     setErrors(newErrors);
 
-    if (Object.keys(newErrors).length === 0) {
-      setMessage("Form validated successfully.");
-      // Backend login connection will be added later.
+    if (Object.keys(newErrors).length > 0) {
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Send login details to backend
+      const response = await fetch(
+        "http://localhost:5000/user/login",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: form.email.trim().toLowerCase(),
+            password: form.password,
+          }),
+        }
+      );
+
+
+
+      // Receive backend response
+      const data = await response.json();
+
+      // Check the response
+      console.log("Login response:", data);
+      console.log("JWT token:", data.token);
+
+      // Handle login errors
+      if (!response.ok) {
+        setMessage(
+          data.message || "Unable to login. Please try again."
+        );
+        return;
+      }
+
+      // Store JWT token
+      localStorage.setItem("token", data.token);
+
+      // Store user information
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      setIsSuccess(true);
+      setMessage(data.message || "Login successful!");
+
+      // Redirect to home page
+      navigate("/");
+    } catch (error) {
+      console.error("Login request failed:", error);
+
+      setMessage(
+        "Unable to connect to the server. Please try again later."
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -147,13 +210,17 @@ function Login() {
             {/* Submit */}
             <button
               type="submit"
-              className="mt-5 h-[42px] w-full rounded-[4px] bg-[#171717] text-[12px] font-medium text-white transition hover:bg-maroon"
+              disabled={loading}
+              className="mt-5 h-[42px] w-full rounded-[4px] bg-[#171717] text-[12px] font-medium text-white transition hover:bg-maroon disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Sign in
+              {loading ? "Signing in..." : "Sign in"}
             </button>
 
             {message && (
-              <p className="mt-3 text-center text-[11px] text-green-600">
+              <p
+                className={`mt-3 text-center text-[11px] ${isSuccess ? "text-green-600" : "text-red-500"
+                  }`}
+              >
                 {message}
               </p>
             )}

@@ -2,6 +2,14 @@ const express = require('express')
 const cors = require('cors')
 require('dotenv').config()
 const connectDB = require('./config/db')
+const userRoutes = require("./routes/userRoutes");
+const addressRoutes = require("./routes/addressRoutes");
+const cookieParser = require("cookie-parser");
+const cartRouter = require("./routes/cartRouter");
+const wishlistRouter = require("./routes/wishlistRouter");
+const productRoutes = require("./routes/productRoutes");
+const categoryRoutes = require("./routes/categoryRoutes");
+const brandRoutes = require("./routes/brandRoutes");
 
 
 const app = express()
@@ -9,12 +17,33 @@ const app = express()
 //DB 
 connectDB()
 
-//middleware 
 
-app.use(cors())
-app.use(express.json())
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+];
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  })
+);
+
+//middleware
+app.use(express.json());
+app.use(cookieParser());
+
 
 //test api
+app.use("/user", userRoutes);
+app.use("/user/addresses", addressRoutes);
+app.use("/cart", cartRouter);
+app.use("/wishlist", wishlistRouter);
+app.use("/products", productRoutes);
+app.use("/categories", categoryRoutes);
+app.use("/brands", brandRoutes);
 
 app.get('/', (req,res) => {
     console.log("Chronos backend")

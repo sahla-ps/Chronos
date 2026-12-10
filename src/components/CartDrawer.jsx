@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { useCart } from "../context/CartContext";
+import { Link, useNavigate } from "react-router-dom";
 
 function CartDrawer() {
     const { items, subtotal, isOpen, closeCart, changeQty, removeItem } = useCart();
+    const navigate = useNavigate();
 
     useEffect(() => {
         if (!isOpen) return;
