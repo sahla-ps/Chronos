@@ -11,8 +11,9 @@ import ProtectedRoute from "./components/admin/ProtectedRoute";
 import Products from "./pages/admin/Products";
 import AddProduct from "./pages/admin/AddProduct";
 import Category from "./pages/admin/Category";
-import AddCategory from "./pages/admin/AddCategory";
-import EditCategory from "./pages/admin/EditCategory";
+import CategoryForm from "./pages/admin/CategoryForm";
+import Brand from "./pages/admin/Brand";
+import BrandForm from "./pages/admin/BrandForm";
 
 function App() {
   return (
@@ -38,9 +39,15 @@ function App() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="products" element={<Products />} />
           <Route path="products/add" element={<AddProduct />} />
+
+
           <Route path="categories" element={<Category />} />
-          <Route path="categories/add" element={<AddCategory />} />
-          <Route path="categories/edit/:id" element={<EditCategory />} />
+          <Route path="categories/add" element={<CategoryForm />} />
+          <Route path="categories/edit/:id" element={<CategoryForm />} />
+
+          <Route path="brands" element={<Brand />} />
+          <Route path="brands/add" element={<BrandForm />} />
+          <Route path="brands/edit/:id" element={<BrandForm />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/admin/login" replace />} />

@@ -1,5 +1,32 @@
 
 const Brand = require("../../models/brandSchema");
+const cloudinary = require("../../config/cloudinary");
+
+// UPLOAD IMAGE TO CLOUDINARY
+const uploadToCloudinary = (fileBuffer) => {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: "chronos/brands" },
+      (error, result) => {
+        if (error) return reject(error);
+
+        resolve({
+          logo: result.secure_url,
+          logoPublicId: result.public_id,
+        });
+      }
+    );
+
+    stream.end(fileBuffer);
+  });
+};
+
+// DELETE IMAGE FROM CLOUDINARY
+const deleteCloudinaryImage = async (publicId) => {
+  if (!publicId) return;
+
+  return cloudinary.uploader.destroy(publicId);
+};
 
 // GET ALL BRANDS
 const getAllBrands = async (req, res) => {
@@ -22,10 +49,12 @@ const getAllBrands = async (req, res) => {
 
 // CREATE BRAND
 const createBrand = async (req, res) => {
-  try {
-    const { name } = req.body;
+  let uploadedImage;
 
-    if (!name || !name.trim()) {
+  try {
+    const { name, description, isActive } = req.body;
+
+    if (!name?.trim()) {
       return res.status(400).json({
         success: false,
         message: "Brand name is required",
@@ -43,8 +72,16 @@ const createBrand = async (req, res) => {
       });
     }
 
+    if (req.file) {
+      uploadedImage = await uploadToCloudinary(req.file.buffer);
+    }
+
     const brand = await Brand.create({
       name: name.trim(),
+      description: description?.trim() || "",
+      logo: uploadedImage?.logo || "",
+      logoPublicId: uploadedImage?.logoPublicId || "",
+      isActive: isActive === "false" ? false : true,
     });
 
     return res.status(201).json({
@@ -53,6 +90,11 @@ const createBrand = async (req, res) => {
       brand,
     });
   } catch (error) {
+    if (uploadedImage?.logoPublicId) {
+      await deleteCloudinaryImage(uploadedImage.logoPublicId)
+        .catch(console.error);
+    }
+
     console.error("Create brand error:", error);
 
     return res.status(500).json({
@@ -64,11 +106,13 @@ const createBrand = async (req, res) => {
 
 // UPDATE BRAND
 const updateBrand = async (req, res) => {
+  let uploadedImage;
+
   try {
     const { id } = req.params;
-    const { name } = req.body;
+    const { name, description, isActive } = req.body;
 
-    if (!name || !name.trim()) {
+    if (!name?.trim()) {
       return res.status(400).json({
         success: false,
         message: "Brand name is required",
@@ -87,11 +131,7 @@ const updateBrand = async (req, res) => {
       });
     }
 
-    const brand = await Brand.findByIdAndUpdate(
-      id,
-      { name: name.trim() },
-      { new: true, runValidators: true }
-    );
+    const brand = await Brand.findById(id);
 
     if (!brand) {
       return res.status(404).json({
@@ -100,12 +140,39 @@ const updateBrand = async (req, res) => {
       });
     }
 
+    const oldLogoPublicId = brand.logoPublicId;
+
+    brand.name = name.trim();
+    brand.description = description?.trim() || "";
+
+    if (isActive !== undefined) {
+      brand.isActive = isActive === "true" || isActive === true;
+    }
+
+    if (req.file) {
+      uploadedImage = await uploadToCloudinary(req.file.buffer);
+
+      brand.logo = uploadedImage.logo;
+      brand.logoPublicId = uploadedImage.logoPublicId;
+    }
+
+    await brand.save();
+
+    if (req.file && oldLogoPublicId) {
+      await deleteCloudinaryImage(oldLogoPublicId).catch(console.error);
+    }
+
     return res.status(200).json({
       success: true,
       message: "Brand updated successfully",
       brand,
     });
   } catch (error) {
+    if (uploadedImage?.logoPublicId) {
+      await deleteCloudinaryImage(uploadedImage.logoPublicId)
+        .catch(console.error);
+    }
+
     console.error("Update brand error:", error);
 
     return res.status(500).json({
@@ -127,6 +194,10 @@ const deleteBrand = async (req, res) => {
         success: false,
         message: "Brand not found",
       });
+    }
+
+    if (brand.logoPublicId) {
+      await deleteCloudinaryImage(brand.logoPublicId).catch(console.error);
     }
 
     return res.status(200).json({

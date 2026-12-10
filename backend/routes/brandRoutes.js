@@ -11,10 +11,26 @@ const {
 
 const authMiddleware = require("../middlewares/authMiddleware");
 const adminMiddleware = require("../middlewares/adminMiddleware");
+const upload = require("../middlewares/uploadMiddleware");
 
 router.get("/", authMiddleware, adminMiddleware, getAllBrands);
-router.post("/", authMiddleware, adminMiddleware, createBrand);
-router.put("/:id", authMiddleware, adminMiddleware, updateBrand);
+
+router.post(
+  "/",
+  authMiddleware,
+  adminMiddleware,
+  upload.single("image"),
+  createBrand
+);
+
+router.put(
+  "/:id",
+  authMiddleware,
+  adminMiddleware,
+  upload.single("image"),
+  updateBrand
+);
+
 router.delete("/:id", authMiddleware, adminMiddleware, deleteBrand);
 
 module.exports = router;
