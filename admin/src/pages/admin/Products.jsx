@@ -150,8 +150,8 @@ function Products() {
               )}
 
               {products.map((p) => {
-                const image = p.images?.[0] || p.image;
-                const category = p.category?.name || p.category || "-";
+                const image = p.images?.[0]?.url || p.image;
+                const category = p.category?.name || "-";
 
                 return (
                   <tr key={p._id} className="border-t border-neutral-800/80">
@@ -171,11 +171,10 @@ function Products() {
                     <td className="px-6 py-4 font-medium text-[#2a1a18]">{money(p.price)}</td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-[12px] ${
-                          p.stock === 0
+                        className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-2 text-[12px] ${p.stock === 0
                             ? "bg-red-100 text-red-600"
                             : "bg-green-100 text-green-700"
-                        }`}
+                          }`}
                       >
                         {p.stock}
                       </span>

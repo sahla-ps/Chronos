@@ -14,6 +14,7 @@ import Category from "./pages/admin/Category";
 import CategoryForm from "./pages/admin/CategoryForm";
 import Brand from "./pages/admin/Brand";
 import BrandForm from "./pages/admin/BrandForm";
+import Orders from "./pages/admin/Orders";
 
 function App() {
   return (
@@ -37,9 +38,10 @@ function App() {
         >
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />
+
           <Route path="products" element={<Products />} />
           <Route path="products/add" element={<AddProduct />} />
-
+          <Route path="products/:id/edit" element={<AddProduct />} />
 
           <Route path="categories" element={<Category />} />
           <Route path="categories/add" element={<CategoryForm />} />
@@ -48,6 +50,8 @@ function App() {
           <Route path="brands" element={<Brand />} />
           <Route path="brands/add" element={<BrandForm />} />
           <Route path="brands/edit/:id" element={<BrandForm />} />
+
+          <Route path="orders" element={<Orders />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/admin/login" replace />} />

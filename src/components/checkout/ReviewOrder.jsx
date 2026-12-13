@@ -1,7 +1,7 @@
 
 import { MapPin, LockKeyhole, ArrowLeft } from "lucide-react";
 
-function ReviewOrder({ shippingInfo, onBack, onPlaceOrder }) {
+function ReviewOrder({ shippingInfo, onBack, onPlaceOrder, placingOrder }) {
   return (
     <div>
       {/* Back button */}
@@ -39,9 +39,10 @@ function ReviewOrder({ shippingInfo, onBack, onPlaceOrder }) {
       <button
         type="button"
         onClick={onPlaceOrder}
-        className="mt-5 flex h-[30px] w-full cursor-pointer items-center justify-center gap-2 bg-gold text-[10px] font-medium uppercase text-black transition-opacity hover:opacity-90"
+        disabled={placingOrder}
+        className="mt-5 flex h-[30px] w-full cursor-pointer items-center justify-center gap-2 bg-gold text-[10px] font-medium uppercase text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        Place Order
+        {placingOrder ? "Placing Order..." : "Place Order"}
         <LockKeyhole size={12} />
       </button>
     </div>

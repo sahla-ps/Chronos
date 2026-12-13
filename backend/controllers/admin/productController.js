@@ -1,4 +1,3 @@
-
 const Product = require("../../models/productSchema");
 const cloudinary = require("../../config/cloudinary");
 
@@ -14,7 +13,7 @@ const uploadToCloudinary = (fileBuffer) => {
           url: result.secure_url,
           publicId: result.public_id,
         });
-      }
+      },
     );
 
     stream.end(fileBuffer);
@@ -24,9 +23,7 @@ const uploadToCloudinary = (fileBuffer) => {
 // Delete uploaded images from Cloudinary
 const deleteCloudinaryImages = async (publicIds) => {
   await Promise.allSettled(
-    publicIds.map((publicId) =>
-      cloudinary.uploader.destroy(publicId)
-    )
+    publicIds.map((publicId) => cloudinary.uploader.destroy(publicId)),
   );
 };
 
@@ -73,7 +70,7 @@ const createProduct = async (req, res) => {
 
     // Get main product images
     const mainImageFiles = (req.files || []).filter(
-      (file) => file.fieldname === "images"
+      (file) => file.fieldname === "images",
     );
 
     if (!mainImageFiles.length) {
@@ -107,13 +104,13 @@ const createProduct = async (req, res) => {
         const result = await uploadToCloudinary(file.buffer);
         uploadedPublicIds.push(result.publicId);
         return result;
-      })
+      }),
     );
 
     // Upload variant images
     for (let i = 0; i < parsedVariants.length; i++) {
       const variantFiles = (req.files || []).filter(
-        (file) => file.fieldname === `variantImages_${i}`
+        (file) => file.fieldname === `variantImages_${i}`,
       );
 
       const variantImages = await Promise.all(
@@ -121,7 +118,7 @@ const createProduct = async (req, res) => {
           const result = await uploadToCloudinary(file.buffer);
           uploadedPublicIds.push(result.publicId);
           return result;
-        })
+        }),
       );
 
       parsedVariants[i].images = variantImages;
@@ -175,7 +172,9 @@ const createProduct = async (req, res) => {
 // GET ALL PRODUCTS
 const getAllProducts = async (req, res) => {
   try {
-    const products = await Product.find().sort({ createdAt: -1 });
+    const products = await Product.find()
+      .populate("category", "name")
+      .sort({ createdAt: -1 });
 
     return res.status(200).json({
       success: true,
@@ -190,6 +189,178 @@ const getAllProducts = async (req, res) => {
     });
   }
 };
+
+
+// UPDATE PRODUCT
+const updateProduct = async (req, res) => {
+  let uploadedImages = [];
+
+  try {
+    const { id } = req.params;
+
+    const product = await Product.findById(id);
+
+    if (!product) {
+      return res.status(404).json({
+        message: "Product not found",
+      });
+    }
+
+    // 1. Store old image IDs BEFORE updating the product
+    const oldMainImageIds = [
+      product.imagePublicId,
+      ...(product.images || []).map((img) => img.publicId),
+    ].filter(Boolean);
+
+    // 2. Get form data
+    const {
+      name,
+      description,
+      price,
+      category,
+      brand,
+      gender,
+      stock,
+      published,
+      featured,
+      bestSeller,
+    } = req.body;
+
+    // 3. Validate required fields
+    if (
+      !name ||
+      !description ||
+      !price ||
+      !category ||
+      !brand ||
+      stock === undefined
+    ) {
+      return res.status(400).json({
+        message: "Please provide all required fields",
+      });
+    }
+
+    // 4. Parse sizes and variants
+    let sizes = [];
+    let variants = [];
+
+    try {
+      sizes = req.body.sizes ? JSON.parse(req.body.sizes) : [];
+      variants = req.body.variants
+        ? JSON.parse(req.body.variants)
+        : [];
+    } catch (error) {
+      return res.status(400).json({
+        message: "Invalid sizes or variants data",
+      });
+    }
+
+    // 5. Get newly uploaded main images
+    const mainImageFiles = (req.files || []).filter(
+      (file) => file.fieldname === "images"
+    );
+
+    let updatedImages = product.images || [];
+
+    // 6. Upload new main images if provided
+    if (mainImageFiles.length > 0) {
+      uploadedImages = await Promise.all(
+        mainImageFiles.map((file) =>
+          uploadToCloudinary(file.buffer)
+        )
+      );
+
+      updatedImages = uploadedImages;
+    }
+
+    // 7. Update variant images
+    const updatedVariants = await Promise.all(
+      variants.map(async (variant, index) => {
+        const variantFiles = (req.files || []).filter(
+          (file) => file.fieldname === `variantImages_${index}`
+        );
+
+        let variantImages = variant.images || [];
+
+        if (variantFiles.length > 0) {
+          const newVariantImages = await Promise.all(
+            variantFiles.map((file) =>
+              uploadToCloudinary(file.buffer)
+            )
+          );
+
+          uploadedImages.push(...newVariantImages);
+          variantImages = [
+            ...variantImages,
+            ...newVariantImages,
+          ];
+        }
+
+        return {
+          sku: variant.sku,
+          stock: Number(variant.stock),
+          color: variant.color,
+          size: variant.size,
+          images: variantImages,
+        };
+      })
+    );
+
+    // 8. Update product fields
+    product.name = name;
+    product.description = description;
+    product.price = Number(price);
+    product.category = category;
+    product.brand = brand;
+    product.gender = gender || "Unisex";
+    product.stock = Number(stock);
+    product.sizes = sizes;
+    product.variants = updatedVariants;
+    product.published = parseBoolean(published, true);
+    product.featured = parseBoolean(featured);
+    product.bestSeller = parseBoolean(bestSeller);
+
+    product.images = updatedImages;
+
+    // Keep the first image as the main image
+    if (updatedImages.length > 0) {
+      product.image = updatedImages[0].url;
+      product.imagePublicId = updatedImages[0].publicId;
+    }
+
+    // 9. Save updated product
+    await product.save();
+
+    // 10. Delete old main images after successful save
+    if (mainImageFiles.length > 0 && oldMainImageIds.length > 0) {
+      await deleteCloudinaryImages([
+        ...new Set(oldMainImageIds),
+      ]);
+    }
+
+    return res.status(200).json({
+      message: "Product updated successfully",
+      product,
+    });
+  } catch (error) {
+    console.error("Update product error:", error);
+
+    // Clean up newly uploaded images if update fails
+    const newImageIds = uploadedImages
+      .map((img) => img.publicId)
+      .filter(Boolean);
+
+    if (newImageIds.length > 0) {
+      await deleteCloudinaryImages(newImageIds);
+    }
+
+    return res.status(500).json({
+      message: "Failed to update product",
+      error: error.message,
+    });
+  }
+};
+
 
 // DELETE PRODUCT
 const deleteProduct = async (req, res) => {
@@ -246,5 +417,6 @@ const deleteProduct = async (req, res) => {
 module.exports = {
   createProduct,
   getAllProducts,
+  updateProduct,
   deleteProduct,
 };

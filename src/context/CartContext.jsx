@@ -155,6 +155,10 @@ export function CartProvider({ children }) {
     0
   );
 
+  const clearCart = () => {
+    setItems([]);
+  };
+
   const value = {
     items,
     count,
@@ -165,6 +169,7 @@ export function CartProvider({ children }) {
     addItem,
     changeQty,
     removeItem,
+    clearCart,
   };
 
   return (

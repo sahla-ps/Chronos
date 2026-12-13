@@ -11,7 +11,7 @@ const variantSchema = new mongoose.Schema(
       default: [],
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 const productSchema = new mongoose.Schema(
@@ -28,7 +28,11 @@ const productSchema = new mongoose.Schema(
     },
 
     brand: { type: String, required: true },
-    category: { type: String, required: true },
+    category: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+      required: true,
+    },
     gender: {
       type: String,
       enum: ["Unisex", "Men", "Women"],
@@ -43,7 +47,7 @@ const productSchema = new mongoose.Schema(
     featured: { type: Boolean, default: false },
     bestSeller: { type: Boolean, default: false },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 module.exports = mongoose.model("Product", productSchema);
